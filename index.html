@@ -1,28 +1,60 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Tic Tac Toe</title>
-        <link rel="stylesheet" href="style.css" />
-        <script src="script.js" defer></script>
-    </head>
-    <body>
-        <div class="board" id="board">
-            <div class="cell" data-cell></div>
-            <div class="cell" data-cell></div>
-            <div class="cell" data-cell></div>
-            <div class="cell" data-cell></div>
-            <div class="cell" data-cell></div>
-            <div class="cell" data-cell></div>
-            <div class="cell" data-cell></div>
-            <div class="cell" data-cell></div>
-            <div class="cell" data-cell></div>
-        </div>
-        <div class="win" id="win">
-            <div winmsg></div>
-            <button id="restart">Restart</button>
-        </div>
-    </body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tic Tac Toe • Niloy</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23131c35' rx='14'/%3E%3Cpath stroke='%235eaaff' stroke-width='6' d='M9 10L30 31M9 31L30 10'/%3E%3Ccircle cx='43' cy='43' r='12' fill='none' stroke='%23fa7fb4' stroke-width='6'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+    <script defer src="script.js"></script></head>
+  <body>
+    <header>
+      <strong>
+        <b>✕</b><i>○</i> Tic Tac Toe
+      </strong>
+      <nav>
+        <button id="hist">↶</button>
+        <button id="theme">☼</button>
+        <select id="lang" aria-label="Language">
+          <option value="0">EN</option>
+          <option value="1">বাংলা</option>
+          <option value="2">RU</option></select></nav></header>
+    <main>
+      <section>
+        <div class="scores"></div>
+        <div class="status">
+          <span id="turn" aria-live="polite"></span>
+          <small id="round"></small></div>
+        <div id="board"></div>
+        <button class="primary" id="next" hidden></button></section>
+      <aside>
+        <h2 data-t="0"></h2>
+        <label data-t="1"></label>
+        <div id="mode" class="tabs"></div>
+        <div id="ai">
+          <label data-t="5"></label>
+          <div class="tabs" id="level"></div></div>
+        <label data-t="9" for="first"></label>
+        <div class="row">
+          <input id="first" maxlength="16">
+          <input id="second" maxlength="16"></div>
+        <label data-t="10"></label>
+        <div class="tabs" id="length"></div>
+        <div id="pick">
+          <label data-t="11"></label>
+          <div class="tabs" id="side"></div></div>
+        <div id="online" hidden>
+          <label data-t="29"></label>
+          <div class="tabs" id="action"></div>
+          <input disabled id="code" style="margin-top:10px">
+          <input disabled type="password" id="pass" style="margin-top:10px">
+          <p id="notice" data-t="34"></p></div>
+        <button class="primary" id="start"></button></aside></main>
+    <footer>Created by Niloy</footer>
+    <dialog id="history">
+      <div class="row">
+        <h2 data-t="23"></h2>
+        <button id="close">×</button></div>
+      <p id="total"></p>
+      <div id="past"></div></dialog></body>
 </html>
