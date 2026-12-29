@@ -1,0 +1,158 @@
+// Firebase is loaded only when entering a room.
+const rooms = (() => {
+  const words = [
+    ['Create a private room or paste an invite.', 'Waiting for opponent', 'Connected', 'Offline', 'Copy invite', 'Leave', 'Room unavailable. Check your code, password and connection.', 'Copied', 'Waiting for confirmation', 'Connecting…'],
+    ['রুম তৈরি করো বা লিংক দাও।', 'প্রতিপক্ষের অপেক্ষায়', 'সংযুক্ত', 'অফলাইন', 'লিংক কপি', 'বের হও', 'রুম খোলা যায়নি। কোড, পাসওয়ার্ড ও সংযোগ দেখো।','কপি হয়েছে','সম্মতির অপেক্ষায়','সংযোগ হচ্ছে…'],
+    ['Создайте комнату или вставьте ссылку.', 'Ждём соперника','На связи','Не в сети','Копировать ссылку','Выйти','Проверьте код, пароль и соединение.','Скопировано','Ждём подтверждения','Подключение…']
+  ];
+  const msg = i => words[lang][i];
+  const ready = () => !!window.firebaseConfig?.databaseURL;
+  let session, pending = false;
+  const reactions = ['👍','😂','😮','👏'];
+  function setupPanel() {
+    const active = !!session;
+    id('settings').hidden = active;
+    id('lobby').hidden = !active;
+    if (active) return show();
+    if (!ready()) return;
+    id('pass').disabled = id('code').disabled = pending;
+    id('start').disabled = pending;
+    id('notice').textContent = msg(pending ? 9 : 0);
+    id('pick').hidden = id('length').hidden = id('length').previousElementSibling.hidden =
+      draft.mode === 2 && !!draft.action;
+  }
+  async function key(code, password) {
+    const encoder = new TextEncoder();
+    const material = await crypto.subtle.importKey('raw', encoder.encode('xo:'+password), 'PBKDF2',false,['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:encoder.encode(code),
+      iterations:600000,hash:'SHA-256'},material,256);
+    return Array.from(new Uint8Array(bits), b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  async function enter() {
+    if (!ready() || pending || session) return;
+    pending = true;
+    const join = !!draft.action, side = draft.side, length = draft.length;
+    const name = id('first').value.trim() || t(join?17:16);
+    const code = join ? id('code').value.trim().split('#room=').pop().toUpperCase() :
+      Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
+    setupPanel();
+    try {
+      if (!/^[A-Z2-9]{16}$/.test(code)) throw Error();
+      const path = 'rooms/'+await key(code,id('pass').value);
+      const base = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+      const [app,auth,db] = await Promise.all(['app','auth','database'].map(m=>import(base+m+'.js')));
+      const instance = app.getApps()[0] || app.initializeApp(window.firebaseConfig);
+      const account = auth.getAuth(instance);
+      await account.authStateReady();
+      const user = account.currentUser || (await auth.signInAnonymously(account)).user;
+      const store = db.getDatabase(instance);
+      const root = db.ref(store,path);
+      const me = join?'guest':'host', other = join?'host':'guest';
+      const player = {uid:user.uid,name};
+      if (join) await db.set(db.child(root,'guest'),player);
+      else await db.set(root,{host:player,side,length,created:db.serverTimestamp()});
+      id('pass').value = '';
+      clearTimeout(timer);
+      const s = session = {root,db,me,other,code,online:false,unsub:[],index:0,ply:0};
+      game = {mode:2,side,length,first:name,second:'…'};
+      score=[0,0,0];reset();
+      const presence = db.child(root,'online/'+me);
+      s.unsub.push(db.onValue(db.ref(store,'.info/connected'),async snap=>{
+        if (s!==session) return;
+        s.online = snap.val()===true;
+        show();
+        if (s.online) {
+          try {
+            await db.onDisconnect(presence).remove();
+            if(s===session) await db.set(presence,true);
+          } catch { if(s===session) id('connection').textContent=msg(3); }
+        }
+      }));
+      s.unsub.push(db.onValue(root,snap=>{
+        if(s!==session)return;
+        if(!snap.exists()) return leave(false);
+        s.data=snap.val();
+        sync(s);
+      },()=>{if(s===session)leave(false)}));
+      s.expire=setTimeout(()=>{if(s===session)leave(true)},3600000);
+      setupPanel();
+    } catch {
+      id('notice').textContent=msg(6);
+    } finally {
+      pending=false;
+      id('start').disabled=false;
+      id('pass').disabled=id('code').disabled=false;
+    }
+  }
+  // Apply the same ordered moves on both devices, ignoring repeated snapshots.
+  function sync(s) {
+    const d=s.data;
+    Object.assign(game,{first:d.host.name,second:d.guest?.name||'…',side:d.side,length:d.length});
+    if(!s.ply && !s.index)turn=game.side;
+    while(d.guest){
+      const r=d.rounds?.['r'+s.index];
+      if(!r)break;
+      while(result===null && s.ply<9){
+        const role=turn===game.side?'host':'guest';
+        const i=r[role]?.['m'+s.ply];
+        if(!Number.isInteger(i)||i<0||i>8||board[i]!==null)break;
+        s.ply++;
+        move(i);
+      }
+      if(result===null||!r.host?.next||!r.guest?.next)break;
+      if(finished())score=[0,0,0];
+      s.index++;s.ply=0;reset();
+    }
+    render();show();
+  }
+  function show(){
+    const s=session;
+    if(!s)return;
+    const d=s.data;
+    id('roomNumber').textContent=s.code;
+    id('connection').textContent=msg(!s.online?3:!d?.guest?1:d.online?.[s.other]?2:3);
+    id('copy').textContent=msg(4);
+    id('leave').textContent=msg(5);
+    const waiting=d?.rounds?.['r'+s.index]?.[s.me]?.next;
+    if(waiting)id('next').textContent=msg(8);
+    id('next').disabled=!!waiting||!s.online;
+    const emoji=d?.emoji?.[s.other];
+    id('reaction').textContent=reactions[emoji]||'';
+  }
+  function send(field,value){
+    const s=session;
+    if(!s?.online||!s.data?.guest)return;
+    const path=field==='emoji'?'emoji/'+s.me:'rounds/r'+s.index+'/'+s.me+'/'+field;
+    s.db.set(s.db.child(s.root,path),value).catch(()=>{if(s===session)leave(false)});
+  }
+  function play(i){
+    const s=session;
+    if(s && result===null && board[i]===null && (turn===game.side)===(s.me==='host'))send('m'+s.ply,i);
+  }
+  function leave(remove){
+    const s=session;
+    if(!s)return;
+    session=null;clearTimeout(s.expire);
+    s.unsub.forEach(stop=>stop());
+    if(remove)s.db.remove(s.root).catch(()=>{});
+    id('next').disabled=false;
+    draft.mode=0;setup();begin();
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+  function init(){
+    id('leave').onclick=()=>leave(true);
+    id('copy').onclick=async()=>{
+      const link=location.href.split('#')[0]+'#room='+session.code;
+      try{await navigator.clipboard.writeText(link);id('copy').textContent=msg(7)}
+      catch{prompt(msg(4),link)}
+    };
+    reactions.forEach((v,i)=>{
+      const b=document.createElement('button');b.textContent=v;
+      b.onclick=()=>send('emoji',i);id('emojis').append(b);
+    });
+    if(location.hash.startsWith('#room=')){
+      draft.mode=2;draft.action=1;id('code').value=location.hash.slice(6);setup();
+    }
+  }
+  return {init,enter,setupPanel,play,next:()=>send('next',true),busy:()=>pending};
+})();

@@ -69,6 +69,7 @@ function setup() {
   id('pass').placeholder = t(33);
   id('start').disabled = online;
   id('start').textContent = t(online ? 30 + draft.action : 13);
+  rooms.setupPanel();
   for (let [k, i] of [['theme', 28], ['hist', 23], ['close', 38]]) id(k).title = id(k).ariaLabel = t(i);
 }
 // Board evaluation and minimax
@@ -183,7 +184,8 @@ function render() {
     let b = document.createElement('button');
     b.className = 'cell';
     b.onclick = () => {
-      if (!cpu()) move(i);
+      if (game.mode === 2) rooms.play(i);
+      else if (!cpu()) move(i);
     };
     grid.append(b);
   }
@@ -211,11 +213,14 @@ function render() {
   }
 }
 id('next').onclick = () => {
+  if (game.mode === 2) return rooms.next();
   if (finished()) score = [0, 0, 0];
   reset();
 };
 id('start').onclick = () => {
+  if (rooms.busy()) return;
   if ((board.some(v => v !== null) || score.some(Boolean)) && !finished() && !confirm(t(39))) return;
+  if (draft.mode === 2) return rooms.enter();
   begin();
   id('board').scrollIntoView({
     block: 'nearest'
@@ -249,3 +254,4 @@ theme(get('light', false));
 setup();
 begin();
 
+rooms.init();
