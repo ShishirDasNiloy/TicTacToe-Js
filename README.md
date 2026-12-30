@@ -1,16 +1,9 @@
 # Tic Tac Toe
 
-Play against the computer or a friend on the same device. Pick X or O and play a best-of-3, 5 or 7 series. The opening move alternates each round.
+Play against AI, on one device, or in a private online room. Pick X or O for a best-of-3, 5 or 7 series. The opening move alternates every round.
 
-Open `index.html` in a browser. No installation needed.
+**Online** — Create a room and share the invite link or code. Use separate devices or browser profiles. If you set a password, share it separately. Rooms expire after one hour. Leaving ends the game for both players.
 
 English · বাংলা · Русский
 
-Private online rooms are still in development.
-
 Created by Niloy
-
-### Online setup
-Use a dedicated Firebase project. Enable anonymous sign-in and Realtime Database, deploy `database.rules.json`, then assign the public Web app configuration (including `databaseURL`) to `window.firebaseConfig` in `firebase-config.js`. Serve over HTTPS. Test with two separate browsers.
-
-Rooms expire after one hour. Leaving deletes the room for both players. Abandoned records can remain if both browsers close before cleanup.
