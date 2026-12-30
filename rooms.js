@@ -7,7 +7,7 @@ const rooms = (() => {
   ];
   const msg = i => words[lang][i];
   const ready = () => !!window.firebaseConfig?.databaseURL;
-  let session, pending = false;
+  let session, pending = false, deferredInvite = false;
   function setupPanel() {
     const active = !!session;
     document.body.classList.toggle('in-room', active);
@@ -58,6 +58,7 @@ const rooms = (() => {
       const player = {uid:user.uid,name};
       if (join) await db.set(db.child(root,'guest'),player);
       else await db.set(root,{host:player,side,length,created:db.serverTimestamp()});
+      clearInvite();
       id('pass').value = '';
       clearTimeout(timer);
       const s = session = {root,db,me,other,code,online:false,unsub:[],index:0,ply:0};
@@ -94,6 +95,10 @@ const rooms = (() => {
       pending=false;
       id('start').disabled=false;
       id('pass').disabled=id('code').disabled=false;
+      if (deferredInvite) {
+        deferredInvite = false;
+        readInvite();
+      }
     }
   }
   // Apply the same ordered moves on both devices, ignoring repeated snapshots.
@@ -150,7 +155,43 @@ const rooms = (() => {
     if(remove)s.db.remove(s.root).catch(()=>{});
     id('next').disabled=false;
     draft.mode=0;setup();begin();
-    history.replaceState(null,'',location.pathname+location.search);
+    clearInvite();
+  }
+  function clearInvite(){
+    id('code').value = '';
+    id('pass').value = '';
+    if (!deferredInvite && location.hash.startsWith('#room=')) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
+  function readInvite(){
+    if (pending) { deferredInvite = true; return; }
+    if (!location.hash.startsWith('#room=')) {
+      if (!session) clearInvite();
+      return;
+    }
+    const code = new URLSearchParams(location.hash.slice(1)).get('room').trim().toUpperCase();
+    const valid = /^[A-Z2-9]{16}$/.test(code);
+    if (session) {
+      if (!valid || session.code === code || !confirm([
+        'Close the current room for both players and open the new invite?',
+        'দুজনের জন্য বর্তমান রুমটি বন্ধ করে নতুন ইনভাইট খুলবে?',
+        'Закрыть текущую комнату для обоих игроков и открыть новое приглашение?'
+      ][lang])) {
+        clearInvite();
+        return;
+      }
+      leave(true);
+    }
+    draft.mode = 2;
+    draft.action = 1;
+    id('pass').value = '';
+    id('code').value = valid ? code : '';
+    setup();
+    if (!valid) id('notice').textContent = msg(6);
+    if (window.matchMedia?.('(max-width:720px)').matches) {
+      id('online').scrollIntoView({block:'center'});
+    }
   }
   function init(){
     id('leave').onclick=()=>leave(true);
@@ -160,9 +201,11 @@ const rooms = (() => {
       try{await navigator.clipboard.writeText(link);id('copy').textContent=msg(7)}
       catch{prompt(msg(4),link)}
     };
-    if(location.hash.startsWith('#room=')){
-      draft.mode=2;draft.action=1;id('code').value=location.hash.slice(6);setup();
-    }
+    window.addEventListener('hashchange', readInvite);
+    window.addEventListener('pageshow', event => {
+      if (event.persisted || location.hash.startsWith('#room=')) readInvite();
+    });
+    readInvite();
   }
   function presence(index, label) {
     const s = session;

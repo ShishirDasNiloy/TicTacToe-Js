@@ -7,7 +7,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23131c35' rx='14'/%3E%3Cpath stroke='%235eaaff' stroke-width='6' d='M9 10L30 31M9 31L30 10'/%3E%3Ccircle cx='43' cy='43' r='12' fill='none' stroke='%23fa7fb4' stroke-width='6'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="style.css?v=room-fit">
     <script defer src="firebase-config.js"></script>
-    <script defer src="rooms.js?v=room-fit"></script>
+    <script defer src="rooms.js?v=invite-sync"></script>
     <script defer src="script.js?v=series2"></script></head>
   <body>
     <header>
@@ -57,8 +57,8 @@
         <div id="online" hidden>
           <label data-t="29"></label>
           <div class="tabs" id="action"></div>
-          <input disabled id="code" style="margin-top:10px">
-          <input disabled type="password" id="pass" style="margin-top:10px">
+          <input disabled id="code" autocomplete="off" style="margin-top:10px">
+          <input disabled type="password" id="pass" autocomplete="off" style="margin-top:10px">
           <p id="notice" data-t="34"></p></div>
         <button class="primary" id="start"></button></div></aside></main>
     <footer>Created by Niloy</footer>
