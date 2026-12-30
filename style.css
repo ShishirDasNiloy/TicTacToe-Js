@@ -348,8 +348,10 @@ nav button {
 nav {flex-shrink:0}
 nav select {height:44px;padding:0 6px}
 header {flex-wrap:wrap}
-#theme .moon,body.light #theme .sun,[hidden] {display:none!important}
-body.light #theme .moon {display:block}
+[hidden] {display:none!important}
+nav button svg {display:block;color:var(--txt)}
+body:not(.light) #theme .moon,body.light #theme .sun {display:none}
+body.light nav button,body.light nav select {border-color:var(--edge)}
 #roomNumber {letter-spacing:.08em;overflow-wrap:anywhere}
 #leave {background:transparent;color:var(--pink);border:1px solid var(--edge)}
 #leave:hover {border-color:var(--pink)}
@@ -370,3 +372,39 @@ main:has(#panel[hidden]) {grid-template-columns:minmax(0,420px);margin-top:24px}
   background:#32cf8d;
 }
 .scores span.away::before {background:transparent;box-shadow:inset 0 0 0 2px var(--mut)}
+
+@media (max-width:720px) {
+  main > section {display:flex;flex-direction:column;min-width:0}
+  #board {width:100%;flex:none}
+  #lobby {
+    order:1;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:4px 10px;
+    background:transparent;
+    border:0;
+    border-top:1px solid var(--edge);
+    border-radius:0;
+    padding:14px 0 0;
+    margin:16px 0 0;
+  }
+  #lobby h2 {display:none}
+  #connection {margin:0;line-height:1.35}
+  #roomNumber {font-size:clamp(11px,3.2vw,14px);letter-spacing:.02em}
+  #lobby #copy {
+    grid-column:2;
+    grid-row:1 / 3;
+    width:auto;
+    max-width:32vw;
+    margin:0;
+    min-height:44px;
+    padding:8px 10px;
+    font-size:13px;
+    color:var(--txt);
+    background:var(--tile);
+    border-color:var(--edge);
+    overflow-wrap:anywhere;
+  }
+  #leave {order:2}
+}
