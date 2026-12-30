@@ -39,10 +39,10 @@ const rooms = (() => {
     try {
       if (!/^[A-Z2-9]{16}$/.test(code)) throw Error();
       const path = 'rooms/'+await key(code,id('pass').value);
-      const base = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+      const base = 'https://www.gstatic.com/firebasejs/11.10.0/firebase-';
       const [app,auth,db] = await Promise.all(['app','auth','database'].map(m=>import(base+m+'.js')));
       const instance = app.getApps()[0] || app.initializeApp(window.firebaseConfig);
-      const account = auth.getAuth(instance);
+      const account = auth.initializeAuth(instance,{persistence:auth.browserSessionPersistence});
       await account.authStateReady();
       const user = account.currentUser || (await auth.signInAnonymously(account)).user;
       const store = db.getDatabase(instance);
@@ -76,7 +76,8 @@ const rooms = (() => {
       },()=>{if(s===session)leave(false)}));
       s.expire=setTimeout(()=>{if(s===session)leave(true)},3600000);
       setupPanel();
-    } catch {
+    } catch (error) {
+      console.warn('Room connection failed',error.code || error.name);
       id('notice').textContent=msg(6);
     } finally {
       pending=false;
