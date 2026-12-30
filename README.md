@@ -1,9 +1,9 @@
 # Tic Tac Toe
 
-Play against AI, on one device, or in a private online room. Pick X or O for a best-of-3, 5 or 7 series. The opening move alternates every round.
+[Play now](https://shishirdasniloy.github.io/TicTacToe-Js/) · English · বাংলা · Русский
 
-**Online** — Create a room and share the invite link or code. Use separate devices or browser profiles. If you set a password, share it separately. Rooms expire after one hour. Leaving ends the game for both players.
+Play against AI, share a device, or invite a friend online. Choose X or O and play a best-of-3, 5 or 7 series. Players take turns starting each round.
 
-English · বাংলা · Русский
+**Private rooms** — Choose **Online → Create** and share the invite link or code. Once your friend joins, the invite disappears and a green dot beside each name shows who’s online. Rooms expire after one hour. Leaving closes the room for both players.
 
 Created by Niloy

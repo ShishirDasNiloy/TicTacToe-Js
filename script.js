@@ -171,6 +171,7 @@ function render() {
     let s = document.createElement('span'),
       b = document.createElement('b');
     s.textContent = i === 2 ? t(19) : m[i] + '  ' + n[i];
+    if (game.mode === 2) rooms.presence(i, s);
     b.textContent = score[i];
     d.append(s, b);
     return d;
@@ -229,12 +230,12 @@ id('start').onclick = () => {
 id('lang').onchange = e => {
   lang = +e.target.value;
   save('lang', lang);
-  setup();
   render();
+  setup();
 };
 function theme(light) {
   document.body.classList.toggle('light', light);
-  id('theme').textContent = light ? '☾' : '☼';
+  id('theme').setAttribute('aria-pressed',String(light));
   save('light', light);
 }
 id('theme').onclick = () => theme(!document.body.classList.contains('light'));

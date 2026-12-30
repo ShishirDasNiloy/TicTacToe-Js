@@ -1,18 +1,18 @@
 // Firebase is loaded only when entering a room.
 const rooms = (() => {
   const words = [
-    ['Create a private room or paste an invite.', 'Waiting for opponent', 'Connected', 'Offline', 'Copy invite', 'Leave', 'Room unavailable. Check your code, password and connection.', 'Copied', 'Waiting for confirmation', 'Connecting…'],
-    ['রুম তৈরি করো বা লিংক দাও।', 'প্রতিপক্ষের অপেক্ষায়', 'সংযুক্ত', 'অফলাইন', 'লিংক কপি', 'বের হও', 'রুম খোলা যায়নি। কোড, পাসওয়ার্ড ও সংযোগ দেখো।','কপি হয়েছে','সম্মতির অপেক্ষায়','সংযোগ হচ্ছে…'],
-    ['Создайте комнату или вставьте ссылку.', 'Ждём соперника','На связи','Не в сети','Копировать ссылку','Выйти','Проверьте код, пароль и соединение.','Скопировано','Ждём подтверждения','Подключение…']
+    ['Create a private room or paste an invite.', 'Waiting for opponent', 'Connected', 'Offline', 'Copy invite', 'Leave room', 'Room unavailable. Check your code, password and connection.', 'Copied', 'Waiting for confirmation', 'Connecting…'],
+    ['রুম তৈরি করো বা লিংক দাও।', 'প্রতিপক্ষের অপেক্ষায়', 'সংযুক্ত', 'অফলাইন', 'লিংক কপি', 'রুম ছাড়ো', 'রুম খোলা যায়নি। কোড, পাসওয়ার্ড ও সংযোগ দেখো।','কপি হয়েছে','সম্মতির অপেক্ষায়','সংযোগ হচ্ছে…'],
+    ['Создайте комнату или вставьте ссылку.', 'Ждём соперника','На связи','Не в сети','Копировать ссылку','Выйти из комнаты','Проверьте код, пароль и соединение.','Скопировано','Ждём подтверждения','Подключение…']
   ];
   const msg = i => words[lang][i];
   const ready = () => !!window.firebaseConfig?.databaseURL;
   let session, pending = false;
-  const reactions = ['👍','😂','😮','👏'];
   function setupPanel() {
     const active = !!session;
-    id('settings').hidden = active;
-    id('lobby').hidden = !active;
+    id('panel').hidden = active;
+    id('leave').hidden = !active;
+    id('lobby').hidden = !active || session.me !== 'host' || !!session.data?.guest;
     if (active) return show();
     if (!ready()) return;
     id('pass').disabled = id('code').disabled = pending;
@@ -60,6 +60,7 @@ const rooms = (() => {
       s.unsub.push(db.onValue(db.ref(store,'.info/connected'),async snap=>{
         if (s!==session) return;
         s.online = snap.val()===true;
+        render();
         show();
         if (s.online) {
           try {
@@ -110,20 +111,21 @@ const rooms = (() => {
     const s=session;
     if(!s)return;
     const d=s.data;
-    id('roomNumber').textContent=s.code;
+    const inviting=s.me==='host' && !d?.guest;
+    id('lobby').hidden = !inviting;
+    id('copy').hidden=id('roomNumber').hidden=!inviting;
+    id('roomNumber').textContent=inviting?s.code:'';
     id('connection').textContent=msg(!s.online?3:!d?.guest?1:d.online?.[s.other]?2:3);
     id('copy').textContent=msg(4);
     id('leave').textContent=msg(5);
     const waiting=d?.rounds?.['r'+s.index]?.[s.me]?.next;
     if(waiting)id('next').textContent=msg(8);
     id('next').disabled=!!waiting||!s.online;
-    const emoji=d?.emoji?.[s.other];
-    id('reaction').textContent=reactions[emoji]||'';
   }
   function send(field,value){
     const s=session;
     if(!s?.online||!s.data?.guest)return;
-    const path=field==='emoji'?'emoji/'+s.me:'rounds/r'+s.index+'/'+s.me+'/'+field;
+    const path='rounds/r'+s.index+'/'+s.me+'/'+field;
     s.db.set(s.db.child(s.root,path),value).catch(()=>{if(s===session)leave(false)});
   }
   function play(i){
@@ -143,17 +145,23 @@ const rooms = (() => {
   function init(){
     id('leave').onclick=()=>leave(true);
     id('copy').onclick=async()=>{
+      if(session?.me!=='host'||session.data?.guest)return;
       const link=location.href.split('#')[0]+'#room='+session.code;
       try{await navigator.clipboard.writeText(link);id('copy').textContent=msg(7)}
       catch{prompt(msg(4),link)}
     };
-    reactions.forEach((v,i)=>{
-      const b=document.createElement('button');b.textContent=v;
-      b.onclick=()=>send('emoji',i);id('emojis').append(b);
-    });
     if(location.hash.startsWith('#room=')){
       draft.mode=2;draft.action=1;id('code').value=location.hash.slice(6);setup();
     }
   }
-  return {init,enter,setupPanel,play,next:()=>send('next',true),busy:()=>pending};
+  function presence(index, label) {
+    const s = session;
+    if (!s?.data?.guest || index === 2) return;
+    const role = index === game.side ? 'host' : 'guest';
+    const connected = s.online && !!s.data.online?.[role];
+    const status = msg(connected ? 2 : 3);
+    label.className = connected ? 'present' : 'away';
+    label.title = label.ariaLabel = label.textContent + ' · ' + status;
+  }
+  return {init,enter,presence,setupPanel,play,next:()=>send('next',true),busy:()=>pending};
 })();
