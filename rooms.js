@@ -10,6 +10,7 @@ const rooms = (() => {
   let session, pending = false;
   function setupPanel() {
     const active = !!session;
+    document.body.classList.toggle('in-room', active);
     id('panel').hidden = active;
     id('leave').hidden = !active;
     id('lobby').hidden = !active || session.me !== 'host' || !!session.data?.guest;
@@ -27,6 +28,12 @@ const rooms = (() => {
     const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:encoder.encode(code),
       iterations:600000,hash:'SHA-256'},material,256);
     return Array.from(new Uint8Array(bits), b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  function resetView(room) {
+    if (!window.matchMedia?.('(max-width:720px)').matches) return;
+    requestAnimationFrame(() => {
+      if (session === room) window.scrollTo(0, 0);
+    });
   }
   async function enter() {
     if (!ready() || pending || session) return;
@@ -72,11 +79,14 @@ const rooms = (() => {
       s.unsub.push(db.onValue(root,snap=>{
         if(s!==session)return;
         if(!snap.exists()) return leave(false);
+        const wasWaiting = !s.data?.guest;
         s.data=snap.val();
+        if (wasWaiting && s.data?.guest) resetView(s);
         sync(s);
       },()=>{if(s===session)leave(false)}));
       s.expire=setTimeout(()=>{if(s===session)leave(true)},3600000);
       setupPanel();
+      resetView(s);
     } catch (error) {
       console.warn('Room connection failed',error.code || error.name);
       id('notice').textContent=msg(6);

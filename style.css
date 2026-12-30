@@ -408,3 +408,34 @@ main:has(#panel[hidden]) {grid-template-columns:minmax(0,420px);margin-top:24px}
   }
   #leave {order:2}
 }
+
+/* Keep the active game within a phone's visible viewport. */
+@media (max-width:720px) {
+  body {min-height:100svh;min-height:100dvh}
+  body.in-room {overflow-anchor:none}
+  body.in-room header {padding-block:8px}
+  body.in-room main:has(#panel[hidden]) {margin:12px auto 0}
+  body.in-room footer {margin:0 auto;padding:12px 0;line-height:18px}
+  body.in-room .scores div {padding-block:6px}
+  body.in-room .status {margin:8px 0}
+  body.in-room section:has(#lobby[hidden]) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:10px;
+    align-items:stretch;
+  }
+  body.in-room section > :is(.scores,.status,#board) {grid-column:1/-1}
+  body.in-room #board {
+    width:min(100%,max(220px,calc(100svh - 282px)));
+    justify-self:center;
+    align-self:start;
+  }
+  body.in-room #next,body.in-room #leave {
+    order:2;
+    margin-top:10px;
+    min-height:44px;
+    padding:8px;
+    font-size:14px;
+  }
+  body.in-room #next[hidden] + #leave {grid-column:1/-1}
+}
