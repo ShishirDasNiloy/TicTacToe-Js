@@ -93,8 +93,17 @@ function names() {
   let n = [game.first || t(game.mode ? 16 : 14), game.mode ? game.second || t(17) : t(15)];
   return game.side ? n.reverse() : n;
 }
-const finished = () => Math.max(...score.slice(0, 2)) >= game.length + 2,
-  round = () => score.reduce((a, b) => a + b, 0) + (result === null ? 1 : 0),
+const seriesLimit = () => 3 + 2 * game.length;
+function finished() {
+  const [x, o, draws] = score;
+  const left = seriesLimit() - x - o - draws;
+  return left <= 0 || Math.abs(x - o) > left;
+}
+function seriesResult(players) {
+  if (score[0] === score[1]) return ['Series draw', 'সিরিজ ড্র', 'Ничья в серии'][lang];
+  return t(35) + ' · ' + players[score[0] > score[1] ? 0 : 1];
+}
+const round = () => score.reduce((a, b) => a + b, 0) + (result === null ? 1 : 0),
   cpu = () => !game.mode && turn !== game.side;
 // Series and alternating first moves
 function begin() {
@@ -176,8 +185,12 @@ function render() {
     d.append(s, b);
     return d;
   }));
-  id('turn').textContent = done ? result === 2 ? t(19) : finished() ? t(35) + ' · ' + n[result] : lang === 0 ? n[result] + ' wins!' : t(20) + ' · ' + n[result] : t(18) + ' · ' + n[turn];
-  id('round').textContent = t(25) + ' ' + round() + ' · ' + t(10) + ' ' + (3 + 2 * game.length);
+  const status = id('turn');
+  if (!done) status.textContent = t(18) + ' · ' + n[turn];
+  else if (finished()) status.textContent = seriesResult(n);
+  else if (result === 2) status.textContent = t(19);
+  else status.textContent = lang === 0 ? n[result] + ' wins!' : t(20) + ' · ' + n[result];
+  id('round').textContent = t(25) + ' ' + round() + ' · ' + t(10) + ' ' + seriesLimit();
   id('next').hidden = !done;
   id('next').textContent = t(finished() ? 22 : 21);
   let grid = id('board');
